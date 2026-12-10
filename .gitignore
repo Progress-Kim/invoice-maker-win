@@ -1,0 +1,18 @@
+# 빌드 결과물
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# 로컬 검증 산출물
+self-check.txt
+tools/__pycache__/
+*.pyc
+
+# 아이콘 생성 임시 파일
+tools/*.png

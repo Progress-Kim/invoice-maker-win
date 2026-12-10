@@ -1,0 +1,115 @@
+# Build Windows EXE — GitHub Actions 워크플로 (사본)
+#
+# GitHub Actions는 `.github/workflows/` 아래에 있는 파일만 실행합니다.
+# Pickle(GitHub App)에는 `workflows` 권한이 없어 이 파일을 그 경로에 직접 올릴 수 없습니다.
+# 그래서 같은 내용을 `ci/` 에 두었습니다.
+#
+# ── 한 번만 해 주세요 ──────────────────────────────────────────────
+# 1. github.com/Progress-Kim/invoice-maker-win 접속
+# 2. Add file → Create new file
+# 3. 파일 이름: .github/workflows/build-exe.yml
+# 4. 이 파일 내용 전체를 그대로 붙여넣고 Commit
+#
+# 저장하면 Actions 탭에 "Build Windows EXE" 가 생기고, 실행이 끝나면
+# 아티팩트 `InvoiceMaker-win-x64` 에서 InvoiceMaker.exe 와 zip 을 받을 수 있습니다.
+# (Actions → Build Windows EXE → Run workflow 로 직접 실행해도 됩니다.)
+# ──────────────────────────────────────────────────────────────────
+
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: InvoiceMaker.exe (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: .NET 8 SDK 설치
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Python 설치 (정적 점검용)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: PyYAML 설치 (없으면 건너뜀)
+        run: python -m pip install --quiet --disable-pip-version-check pyyaml || echo "PyYAML 없이 진행합니다"
+
+      - name: 프로젝트 정적 점검
+        run: python tools/check_project.py
+
+      - name: 로직 테스트 (파일 이름·팝업 분류)
+        run: dotnet run --project tests/LogicTests/LogicTests.csproj -c Release
+
+      - name: 단일 파일 exe 빌드
+        run: >
+          dotnet publish src/InvoiceMaker/InvoiceMaker.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          -o publish
+
+      - name: 결과 확인 (exe 하나로 나왔는지)
+        shell: pwsh
+        run: |
+          Get-ChildItem publish -Recurse | Format-Table FullName, Length
+          $exe = Join-Path 'publish' 'InvoiceMaker.exe'
+          if (-not (Test-Path $exe)) { throw 'InvoiceMaker.exe 를 만들지 못했습니다.' }
+          $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+          Write-Host "EXE 크기: $size MB"
+          if ($size -lt 20) { throw "exe 가 너무 작습니다($size MB) — 단일 파일 빌드가 아닐 수 있습니다." }
+          $extra = Get-ChildItem publish -File | Where-Object { $_.Extension -ne '.exe' }
+          if ($extra) { Write-Warning ("exe 옆에 함께 나온 파일: " + ($extra.Name -join ', ')) }
+
+      - name: 앱 자체 점검 (--self-check)
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath (Join-Path (Get-Location).Path 'publish\InvoiceMaker.exe') -ArgumentList '--self-check' -WorkingDirectory (Get-Location).Path -Wait -PassThru
+          if (Test-Path 'self-check.txt') { Get-Content 'self-check.txt' }
+          if ($process.ExitCode -ne 0) { throw "self-check 실패 (exit $($process.ExitCode))" }
+
+      - name: zip 묶기
+        shell: pwsh
+        run: Compress-Archive -Path 'publish\*' -DestinationPath 'InvoiceMaker-win-x64.zip' -Force
+
+      - name: 아티팩트 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: InvoiceMaker-win-x64
+          path: |
+            publish/**
+            InvoiceMaker-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 태그를 달았으면 릴리스에 첨부
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "계산서 발행기 $tag" --notes "Windows 10/11 x64 단일 파일 실행 파일입니다. 내려받아 실행하면 됩니다. (설치 과정 없음)"
+          }
+          gh release upload $tag 'publish\InvoiceMaker.exe' 'InvoiceMaker-win-x64.zip' --clobber

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LogicTests</AssemblyName>
+    <RootNamespace>InvoiceMaker.Tests</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- 앱의 순수 로직 파일을 그대로 가져다 검사한다 (Windows Forms 없이 리눅스·CI에서 실행) -->
+  <ItemGroup>
+    <Compile Include="..\..\src\InvoiceMaker\Logic\Naming.cs" Link="Naming.cs" />
+    <Compile Include="..\..\src\InvoiceMaker\Logic\PopupPolicy.cs" Link="PopupPolicy.cs" />
+  </ItemGroup>
+
+</Project>

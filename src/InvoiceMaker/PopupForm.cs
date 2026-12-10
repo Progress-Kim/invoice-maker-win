@@ -86,6 +86,10 @@ internal sealed class PopupForm : Form
         settings.IsZoomControlEnabled = true;
         settings.AreBrowserAcceleratorKeysEnabled = true;
 
+        // 만약 Google이 "이 브라우저 또는 앱은 안전하지 않을 수 있습니다" 로 막으면,
+        // 아래 한 줄의 주석을 풀어 Edge 표시를 지운 Chrome UA로 로그인 창만 띄울 수 있다.
+        // settings.UserAgent = System.Text.RegularExpressions.Regex.Replace(settings.UserAgent, @"\s*Edg/[0-9.]+", string.Empty);
+
         core.WindowCloseRequested += (_, _) => CloseSafely();
         core.NewWindowRequested += OnNewWindowRequested;
         core.NavigationCompleted += OnNavigationCompleted;

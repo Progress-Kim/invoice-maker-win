@@ -93,7 +93,7 @@ invoice-maker-win/
    `https://invoicemaker.local/index.html` 이라는 **가상 주소**로 열립니다.
    - 실제 인터넷 주소가 아니고, 폴더를 https 주소처럼 써 주는 WebView2 기능입니다.
    - 덕분에 `localStorage`(입력값 저장)와 IndexedDB가 정상 동작합니다.
-4. 화면 아래 알림의 **다시 시도** 를 누르면 곧바로 온라인을 다시 시도합니다. F5도 같은 역할입니다.
+4. 화면 아래 알림의 **다시 시도** 를 누르면 곧바로 온라인을 다시 시도합니다. (F5는 지금 화면을 새로 고칩니다.)
 
 > 오프라인에서 넣은 내용은 `invoicemaker.local` 주소의 저장소에, 온라인에서 넣은 내용은
 > `progress-kim.github.io` 주소의 저장소에 남습니다(브라우저와 같은 출처 분리 규칙).

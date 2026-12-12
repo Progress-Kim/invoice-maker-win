@@ -4,7 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- SupportedOSPlatformVersion 을 10.0.17763.0 으로 선언하면 TargetPlatformVersion(기본 7.0)보다
+         높아져 NETSDK1135 빌드 오류가 난다. 최소 OS(Windows 10/11)는 app.manifest 의 supportedOS 로 알린다. -->
     <!-- 리눅스·macOS에서도 `dotnet build`로 문법·컴파일 검증이 되도록 켠다 (Windows에서는 영향 없음) -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
 

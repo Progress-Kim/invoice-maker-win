@@ -19,6 +19,14 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
+# Windows 콘솔(GitHub Actions 러너의 cp1252, 한글 Windows의 cp949)에서는
+# 한글 출력이 UnicodeEncodeError 로 죽을 수 있다. 출력 스트림을 UTF-8로 바꾼다.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.join(ROOT, "src", "InvoiceMaker", "InvoiceMaker.csproj")
 MANIFEST = os.path.join(ROOT, "src", "InvoiceMaker", "app.manifest")

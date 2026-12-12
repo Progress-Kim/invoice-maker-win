@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using InvoiceMaker.Logic;
 
 namespace InvoiceMaker.Tests;
@@ -15,6 +17,16 @@ internal static class Program
 
     private static int Main()
     {
+        // Windows 콘솔 코드페이지(cp1252/cp949)에서도 한글 결과가 깨지지 않게 한다.
+        try
+        {
+            Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        }
+        catch (IOException)
+        {
+            // 출력이 리다이렉트된 환경에서는 바꿀 수 없다. 그대로 진행한다.
+        }
+
         // ── 파일 이름 정리 ──
         AreEqual("경로가 섞여 오면 파일 이름만 남긴다",
             "계산서_2026-001.png",
